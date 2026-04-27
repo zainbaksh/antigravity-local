@@ -1,0 +1,1684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Antigravity — Local</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/xterm/5.3.0/xterm.min.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xterm/5.3.0/xterm.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xterm/5.3.0/addon-fit.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg:        #f5f2ee;
+    --bg2:       #ede9e3;
+    --bg3:       #e6e1d9;
+    --surface:   #faf8f5;
+    --border:    #d9d3c9;
+    --border2:   #ccc6bb;
+    --text:      #1a1714;
+    --text2:     #4a4540;
+    --text3:     #7a746c;
+    --text4:     #a09890;
+    --accent:    #2563eb;
+    --accent2:   #7c3aed;
+    --green:     #16a34a;
+    --red:       #dc2626;
+    --yellow:    #d97706;
+    --orange:    #ea580c;
+    --purple:    #7c3aed;
+    --shadow:    0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+    --shadow-md: 0 4px 16px rgba(0,0,0,.10), 0 2px 6px rgba(0,0,0,.07);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Geist', system-ui, sans-serif;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: var(--bg2); }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text4); }
+
+  button { cursor: pointer; font-family: inherit; }
+  input, textarea, select { font-family: inherit; }
+  input::placeholder, textarea::placeholder { color: var(--text4); }
+
+  /* ── Layout ── */
+  #app { display: flex; flex-direction: column; height: 100vh; }
+
+  /* ── Titlebar ── */
+  #titlebar {
+    height: 44px; display: flex; align-items: center;
+    justify-content: space-between; padding: 0 14px;
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    flex-shrink: 0; gap: 12px;
+    box-shadow: var(--shadow);
+    z-index: 10;
+  }
+  .logo {
+    display: flex; align-items: center; gap: 9px;
+  }
+  .logo-icon {
+    width: 28px; height: 28px; border-radius: 7px;
+    background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .logo-text { font-size: 14px; font-weight: 700; letter-spacing: -0.4px; color: var(--text); }
+  .logo-sub { color: var(--text3); font-weight: 400; }
+
+  .view-tabs {
+    display: flex; background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 2px; gap: 2px;
+  }
+  .view-tab {
+    display: flex; align-items: center; gap: 5px;
+    padding: 4px 12px; border-radius: 6px; border: none;
+    font-size: 12px; font-weight: 500; transition: all .15s;
+    background: transparent; color: var(--text3);
+  }
+  .view-tab.active {
+    background: var(--surface); color: var(--text);
+    box-shadow: var(--shadow);
+  }
+  .view-tab svg { opacity: .7; }
+  .view-tab.active svg { opacity: 1; }
+
+  .titlebar-right { display: flex; align-items: center; gap: 8px; }
+
+  .model-badge {
+    display: flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: 20px; font-size: 11px;
+    border: 1px solid var(--border); background: var(--bg2);
+    cursor: pointer; transition: all .15s;
+  }
+  .model-badge:hover { background: var(--bg3); }
+  .model-dot {
+    width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0;
+  }
+  .model-dot.online  { background: var(--green); box-shadow: 0 0 5px #16a34a80; }
+  .model-dot.offline { background: var(--red); }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 10px; border-radius: 7px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text2); font-size: 12px;
+    font-weight: 500; transition: all .15s; white-space: nowrap;
+  }
+  .btn:hover { background: var(--bg2); border-color: var(--border2); }
+  .btn.primary {
+    background: var(--accent); color: #fff; border-color: var(--accent);
+  }
+  .btn.primary:hover { background: #1d4ed8; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+  /* ── Main content ── */
+  #main { flex: 1; display: flex; overflow: hidden; }
+
+  /* ── Sidebar ── */
+  #sidebar {
+    width: 210px; display: flex; flex-direction: column;
+    background: var(--surface); border-right: 1px solid var(--border);
+    flex-shrink: 0; overflow: hidden;
+  }
+  .sidebar-tabs {
+    display: flex; border-bottom: 1px solid var(--border);
+    background: var(--bg2); flex-shrink: 0;
+  }
+  .sidebar-tab {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    gap: 4px; padding: 7px 4px; border: none; font-size: 10px;
+    font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
+    background: transparent; color: var(--text3); cursor: pointer;
+    border-bottom: 2px solid transparent; transition: all .15s;
+  }
+  .sidebar-tab.active { color: var(--accent); border-bottom-color: var(--accent); background: var(--surface); }
+
+  .sidebar-section-label {
+    padding: 8px 12px 4px; font-size: 9.5px; font-weight: 700;
+    letter-spacing: .08em; text-transform: uppercase; color: var(--text4);
+  }
+  .sidebar-body { flex: 1; overflow-y: auto; padding: 4px 0; }
+
+  /* File tree */
+  .tree-item {
+    display: flex; align-items: center; gap: 6px;
+    padding: 3px 10px; font-size: 12px; cursor: pointer;
+    color: var(--text2); transition: background .1s; user-select: none;
+  }
+  .tree-item:hover { background: var(--bg2); }
+  .tree-item.selected { background: #dbeafe; color: var(--accent); }
+  .tree-item .chevron { width: 10px; flex-shrink: 0; opacity: .5; }
+
+  /* Tasks */
+  #tasks-panel {
+    border-top: 1px solid var(--border); padding: 10px 12px; flex-shrink: 0;
+    display: none;
+  }
+  #tasks-panel.visible { display: block; }
+  .task-item {
+    display: flex; align-items: center; gap: 7px;
+    font-size: 11px; margin-bottom: 5px; color: var(--text2);
+  }
+  .task-dot {
+    width: 14px; height: 14px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; border: 1.5px solid var(--border2);
+  }
+  .task-dot.done   { background: var(--green); border-color: var(--green); }
+  .task-dot.run    { background: transparent; border-color: var(--accent); animation: spin .7s linear infinite; }
+  .task-dot.error  { background: var(--red); border-color: var(--red); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Editor panel ── */
+  #editor-panel {
+    flex: 1; display: flex; flex-direction: column; overflow: hidden;
+    background: var(--surface);
+  }
+  #file-tabs {
+    height: 36px; display: flex; align-items: center;
+    background: var(--bg2); border-bottom: 1px solid var(--border);
+    overflow-x: auto; flex-shrink: 0; gap: 0;
+  }
+  #file-tabs::-webkit-scrollbar { height: 2px; }
+  .file-tab {
+    display: flex; align-items: center; gap: 6px;
+    padding: 0 14px; height: 100%; cursor: pointer;
+    border-right: 1px solid var(--border); font-size: 12px;
+    color: var(--text3); white-space: nowrap; flex-shrink: 0;
+    border-bottom: 2px solid transparent; transition: all .1s;
+    background: transparent;
+  }
+  .file-tab:hover { background: var(--bg3); color: var(--text); }
+  .file-tab.active {
+    background: var(--surface); color: var(--text);
+    border-bottom-color: var(--accent);
+  }
+  .file-tab .close-tab {
+    opacity: 0; font-size: 14px; line-height: 1; background: none;
+    border: none; color: var(--text3); padding: 0 0 0 2px;
+    transition: opacity .15s;
+  }
+  .file-tab:hover .close-tab { opacity: 1; }
+  .file-tab.active .close-tab { opacity: .6; }
+  .file-tab .close-tab:hover { color: var(--red); opacity: 1 !important; }
+
+  #editor-area {
+    flex: 1; overflow: hidden; display: flex;
+  }
+  #line-numbers {
+    min-width: 44px; padding: 12px 8px; text-align: right;
+    font-family: 'Geist Mono', monospace; font-size: 12px;
+    line-height: 20px; color: var(--text4); user-select: none;
+    border-right: 1px solid var(--border); background: var(--bg2);
+    overflow: hidden;
+  }
+  #code-editor {
+    flex: 1; padding: 12px; border: none; outline: none;
+    font-family: 'Geist Mono', monospace; font-size: 12px; line-height: 20px;
+    color: var(--text); background: var(--surface); resize: none;
+    white-space: pre; overflow-wrap: normal; overflow-x: auto;
+    tab-size: 2;
+  }
+  #empty-editor {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    flex-direction: column; gap: 10px; color: var(--text4); font-size: 13px;
+  }
+
+  /* ── Agent panel ── */
+  #agent-panel {
+    flex: 1; display: flex; flex-direction: column; overflow: hidden;
+    background: var(--surface); display: none;
+  }
+  #agent-panel.active { display: flex; }
+
+  #agent-header {
+    padding: 10px 16px; background: var(--bg2); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+  }
+  .agent-identity { display: flex; align-items: center; gap: 10px; }
+  .agent-avatar {
+    width: 30px; height: 30px; border-radius: 9px;
+    background: linear-gradient(135deg, #2563eb, #7c3aed);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .agent-name { font-size: 13px; font-weight: 600; color: var(--text); }
+  .agent-sub  { font-size: 11px; color: var(--text3); }
+
+  #chat-messages {
+    flex: 1; overflow-y: auto; padding: 16px;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .message { display: flex; flex-direction: column; gap: 6px; }
+  .msg-header { display: flex; align-items: center; gap: 8px; }
+  .msg-avatar {
+    width: 22px; height: 22px; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .msg-avatar.agent { background: linear-gradient(135deg, #2563eb, #7c3aed); }
+  .msg-avatar.user  { background: var(--bg3); border: 1px solid var(--border); }
+  .msg-meta { font-size: 10.5px; color: var(--text4); font-family: 'Geist Mono', monospace; }
+  .msg-body {
+    margin-left: 30px; font-size: 13px; color: var(--text);
+    line-height: 1.7; white-space: pre-wrap; word-break: break-word;
+  }
+  .msg-body.streaming::after {
+    content: '▋'; animation: blink 1s step-end infinite;
+    color: var(--accent);
+  }
+  @keyframes blink { 0%,100%{opacity:1}50%{opacity:0} }
+
+  /* Artifact card */
+  .artifact-card {
+    margin-left: 30px; margin-top: 8px;
+    border: 1px solid var(--border); border-radius: 10px;
+    overflow: hidden; background: var(--bg);
+  }
+  .artifact-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 7px 12px; background: var(--bg2); border-bottom: 1px solid var(--border);
+  }
+  .artifact-title-row { display: flex; align-items: center; gap: 7px; }
+  .artifact-badge {
+    font-size: 9.5px; padding: 1px 6px; border-radius: 4px; font-weight: 600;
+    background: #dbeafe; color: var(--accent);
+  }
+  .artifact-title { font-size: 11.5px; font-weight: 600; color: var(--text); }
+  .artifact-actions { display: flex; gap: 5px; }
+  .artifact-pre {
+    margin: 0; padding: 12px 16px; overflow-x: auto;
+    font-family: 'Geist Mono', monospace; font-size: 11.5px; line-height: 18px;
+    color: var(--text); background: var(--surface); max-height: 300px;
+    overflow-y: auto;
+  }
+  .artifact-feedback {
+    padding: 8px 12px; border-top: 1px solid var(--border);
+    background: var(--bg2); display: none; gap: 8px;
+  }
+  .artifact-feedback.open { display: flex; }
+  .artifact-feedback input {
+    flex: 1; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 6px; padding: 5px 9px; font-size: 11.5px; outline: none; color: var(--text);
+  }
+  .artifact-feedback input:focus { border-color: var(--accent); }
+
+  /* Chat input */
+  #chat-input-area {
+    padding: 12px 16px; border-top: 1px solid var(--border);
+    background: var(--bg2); flex-shrink: 0;
+  }
+  .offline-warning {
+    background: #fef2f2; border: 1px solid #fecaca;
+    border-radius: 8px; padding: 8px 12px; margin-bottom: 10px;
+    font-size: 12px; color: var(--red); display: none;
+  }
+  .offline-warning.show { display: block; }
+  #chat-input-box {
+    display: flex; gap: 8px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 10px;
+    padding: 8px 10px; align-items: flex-end;
+    transition: border-color .15s;
+  }
+  #chat-input-box:focus-within { border-color: var(--accent); }
+  #chat-input {
+    flex: 1; background: transparent; border: none; outline: none;
+    color: var(--text); font-size: 13px; line-height: 1.5;
+    resize: none; font-family: inherit; min-height: 40px; max-height: 120px;
+  }
+  #send-btn {
+    width: 34px; height: 34px; border-radius: 8px; border: none; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; transition: all .15s;
+    background: var(--accent); color: #fff;
+  }
+  #send-btn:hover { background: #1d4ed8; }
+  #send-btn:disabled { background: var(--bg3); color: var(--text4); cursor: not-allowed; }
+  .suggestions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .suggestion {
+    font-size: 11px; padding: 3px 9px; border-radius: 14px;
+    border: 1px solid var(--border); background: var(--surface);
+    color: var(--text3); cursor: pointer; transition: all .15s;
+  }
+  .suggestion:hover { background: var(--bg2); color: var(--text); border-color: var(--border2); }
+
+  /* ── Bottom panel (terminal) ── */
+  #bottom-panel {
+    height: 220px; display: flex; flex-direction: column;
+    border-top: 1px solid var(--border); flex-shrink: 0;
+    background: #1a1a1a;
+  }
+  #bottom-panel.hidden { display: none; }
+  #terminal-tabs {
+    height: 28px; display: flex; align-items: center;
+    background: #111; border-bottom: 1px solid #333; padding: 0 8px; gap: 4px;
+    flex-shrink: 0;
+  }
+  .terminal-tab {
+    display: flex; align-items: center; gap: 4px;
+    padding: 2px 9px; border-radius: 4px; border: none; font-size: 11px;
+    cursor: pointer; transition: all .15s;
+    background: transparent; color: #888;
+  }
+  .terminal-tab.active { background: #222; color: #ddd; }
+  .terminal-tab:hover { background: #1a1a1a; color: #aaa; }
+  #terminal-actions { margin-left: auto; display: flex; gap: 4px; }
+  .term-action-btn {
+    background: none; border: none; color: #666; cursor: pointer;
+    font-size: 11px; padding: 2px 6px; border-radius: 4px;
+    transition: all .15s;
+  }
+  .term-action-btn:hover { color: #aaa; background: #222; }
+
+  #terminal-container {
+    flex: 1; overflow: hidden; padding: 4px 8px;
+  }
+  .xterm { height: 100% !important; }
+  .xterm-viewport { background: #1a1a1a !important; }
+  .xterm-screen { background: #1a1a1a !important; }
+
+  /* ── Terminal toggle bar ── */
+  #term-toggle {
+    height: 26px; display: flex; align-items: center; gap: 6px;
+    padding: 0 12px; border-top: 1px solid var(--border);
+    background: var(--bg2); cursor: pointer; font-size: 11px;
+    color: var(--text3); flex-shrink: 0; transition: background .1s;
+  }
+  #term-toggle:hover { background: var(--bg3); }
+  #term-toggle.hidden { display: none; }
+
+  /* ── Settings modal ── */
+  #settings-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.3);
+    z-index: 1000; display: none; align-items: center; justify-content: center;
+  }
+  #settings-overlay.open { display: flex; }
+  #settings-modal {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px; width: 360px;
+    box-shadow: var(--shadow-md);
+  }
+  #settings-modal h3 { font-size: 15px; font-weight: 700; margin-bottom: 14px; }
+  .form-label { font-size: 11px; color: var(--text3); margin-bottom: 4px; font-weight: 500; }
+  .form-input {
+    width: 100%; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 7px; padding: 7px 10px; font-size: 12px; outline: none;
+    color: var(--text); margin-bottom: 12px; transition: border-color .15s;
+  }
+  .form-input:focus { border-color: var(--accent); }
+  .form-select {
+    width: 100%; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 7px; padding: 7px 10px; font-size: 12px; outline: none;
+    color: var(--text); margin-bottom: 12px;
+  }
+  .conn-status {
+    font-size: 11px; padding: 6px 10px; border-radius: 7px; margin-bottom: 12px;
+  }
+  .conn-status.ok  { background: #f0fdf4; color: var(--green); border: 1px solid #bbf7d0; }
+  .conn-status.err { background: #fef2f2; color: var(--red); border: 1px solid #fecaca; }
+
+  /* knowledge panel */
+  .knowledge-item {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 9px 11px; margin-bottom: 8px;
+  }
+  .knowledge-title { font-size: 11.5px; font-weight: 600; color: var(--text); }
+  .knowledge-note  { font-size: 11px; color: var(--text3); margin-top: 2px; }
+  .knowledge-del   {
+    font-size: 10px; color: var(--red); background: none; border: none;
+    cursor: pointer; margin-top: 4px; padding: 0;
+  }
+
+  /* spinner */
+  .spinner {
+    display: inline-block; width: 12px; height: 12px;
+    border: 2px solid var(--border); border-top-color: var(--accent);
+    border-radius: 50%; animation: spin .7s linear infinite;
+  }
+
+  /* code highlight */
+  .kw  { color: #7c3aed; font-weight: 500; }
+  .str { color: #059669; }
+  .cmt { color: #94a3b8; font-style: italic; }
+  .num { color: #0891b2; }
+  .fn  { color: #2563eb; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ── Title Bar ── -->
+  <div id="titlebar">
+    <div style="display:flex;align-items:center;gap:12px">
+      <div class="logo">
+        <div class="logo-icon">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09zm8-8.43 3.32 3.32c.58-.22 1.17-.5 1.69-.85C19.9 8.6 20.4 5.17 20.4 5.17s-3.43.5-5.16 3.09c-.35.52-.63 1.11-.84 1.6zM4.74 15.15a3.5 3.5 0 0 1 5.45-4.24"/>
+          </svg>
+        </div>
+        <span class="logo-text">Antigravity <span class="logo-sub">local</span></span>
+      </div>
+      <div class="view-tabs">
+        <button class="view-tab active" id="tab-editor" onclick="switchView('editor')">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg>
+          Editor
+        </button>
+        <button class="view-tab" id="tab-agent" onclick="switchView('agent')">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          Agent
+        </button>
+      </div>
+    </div>
+    <div class="titlebar-right">
+      <div class="model-badge" onclick="openSettings()">
+        <div class="model-dot offline" id="conn-dot"></div>
+        <span id="model-label">Checking Ollama…</span>
+      </div>
+      <button class="btn" onclick="refreshOllama()">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+        Refresh
+      </button>
+      <button class="btn" onclick="openSettings()">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+        Settings
+      </button>
+    </div>
+  </div>
+
+  <!-- ── Main ── -->
+  <div id="main">
+
+    <!-- ── Sidebar ── -->
+    <div id="sidebar">
+      <div class="sidebar-tabs">
+        <button class="sidebar-tab active" id="stab-files" onclick="switchSidePanel('files')">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/></svg>
+          Files
+        </button>
+        <button class="sidebar-tab" id="stab-memory" onclick="switchSidePanel('memory')">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+          Memory
+        </button>
+      </div>
+
+      <div class="sidebar-body" id="sidebar-files">
+        <div class="sidebar-section-label">Workspace</div>
+        <div id="file-tree"></div>
+        <div class="sidebar-section-label" style="margin-top:8px">Generated</div>
+        <div id="generated-files"></div>
+      </div>
+
+      <div class="sidebar-body" id="sidebar-memory" style="display:none;padding:10px">
+        <div style="font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text4);margin-bottom:8px">
+          Knowledge Base
+        </div>
+        <div id="knowledge-list"></div>
+        <textarea id="new-knowledge" rows="2" placeholder="title: note..."
+          style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:6px 8px;font-size:11.5px;outline:none;resize:none;color:var(--text);margin-top:4px;font-family:inherit"></textarea>
+        <button class="btn" style="width:100%;justify-content:center;margin-top:6px;font-size:11px" onclick="addKnowledge()">
+          + Add to Memory
+        </button>
+      </div>
+
+      <div id="tasks-panel">
+        <div class="sidebar-section-label" style="padding:0 0 6px">Agent Tasks</div>
+        <div id="tasks-list"></div>
+      </div>
+    </div>
+
+    <!-- ── Editor ── -->
+    <div id="editor-panel">
+      <div id="file-tabs"></div>
+      <div id="editor-area">
+        <div id="empty-editor">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" style="opacity:.3">
+            <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/>
+          </svg>
+          <span>Select a file to edit</span>
+        </div>
+        <div id="line-numbers" style="display:none"></div>
+        <textarea id="code-editor" style="display:none" spellcheck="false" oninput="onEditorInput()" onscroll="syncScroll()"></textarea>
+      </div>
+    </div>
+
+    <!-- ── Agent ── -->
+    <div id="agent-panel">
+      <div id="agent-header">
+        <div class="agent-identity">
+          <div class="agent-avatar">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          </div>
+          <div>
+            <div class="agent-name">Antigravity Agent</div>
+            <div class="agent-sub" id="agent-sub">Connecting to Ollama…</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <button id="web-toggle" class="btn" onclick="toggleWeb()" title="Toggle agent web access">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 010 20M12 2a15.3 15.3 0 000 20"/></svg>
+            <span id="web-toggle-label">Web: ON</span>
+          </button>
+          <div id="agent-running" style="display:none;align-items:center;gap:7px;font-size:11.5px;color:var(--accent)">
+            <div class="spinner"></div>
+            Agent working…
+          </div>
+        </div>
+      </div>
+
+      <div id="chat-messages"></div>
+
+      <div id="chat-input-area">
+        <div class="offline-warning" id="offline-warning">
+          ⚠️ Ollama is offline. Run <code>ollama serve</code> in your terminal, then click Refresh.
+        </div>
+        <div id="chat-input-box">
+          <textarea id="chat-input" rows="2" placeholder="Message agent…" onkeydown="chatKeydown(event)"></textarea>
+          <button id="send-btn" onclick="sendMessage()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+          </button>
+        </div>
+        <div class="suggestions">
+          <span class="suggestion" onclick="setSuggestion(this)">Build a React counter</span>
+          <span class="suggestion" onclick="setSuggestion(this)">Create REST API endpoint</span>
+          <span class="suggestion" onclick="setSuggestion(this)">Write unit tests</span>
+          <span class="suggestion" onclick="setSuggestion(this)">Explain this code</span>
+          <span class="suggestion" onclick="setSuggestion(this)">Refactor for readability</span>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /#main -->
+
+  <!-- ── Terminal toggle bar ── -->
+  <div id="term-toggle" onclick="toggleTerminal()">
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 17l6-6-6-6M12 19h8"/></svg>
+    Terminal
+    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" id="term-chevron"><path d="M18 15l-6-6-6 6"/></svg>
+  </div>
+
+  <!-- ── Terminal ── -->
+  <div id="bottom-panel">
+    <div id="terminal-tabs">
+      <button class="terminal-tab active" id="term-tab-1">
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 17l6-6-6-6M12 19h8"/></svg>
+        Terminal 1
+      </button>
+      <button class="terminal-tab" onclick="newTerminal()">
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+        New
+      </button>
+      <div id="terminal-actions">
+        <button class="term-action-btn" onclick="clearTerminal()" title="Clear">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>
+        </button>
+        <button class="term-action-btn" onclick="toggleTerminal()" title="Hide">✕</button>
+      </div>
+    </div>
+    <div id="terminal-container"></div>
+  </div>
+
+</div><!-- /#app -->
+
+<!-- ── Settings Modal ── -->
+<div id="settings-overlay" onclick="closeSettingsOnOverlay(event)">
+  <div id="settings-modal">
+    <h3>⚙ Ollama Settings</h3>
+    <div class="form-label">Ollama Base URL</div>
+    <input class="form-input" id="set-base" value="/api/ollama" />
+    <div style="font-size:10.5px;color:var(--text4);margin:-8px 0 10px">
+      Default routes through the local server proxy (recommended).
+      Point directly at <code>http://localhost:11434</code> only if you're opening this file without <code>node server.js</code>.
+    </div>
+    <div class="form-label">Active Model</div>
+    <select class="form-select" id="set-model"></select>
+    <div class="conn-status err" id="set-conn-status">Checking…</div>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn" onclick="closeSettings()">Cancel</button>
+      <button class="btn primary" onclick="applySettings()">Apply & Reconnect</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── State ────────────────────────────────────────────────────────────────────
+// The Ollama "base" is a browser-visible URL. We default to the same-origin
+// proxy exposed by server.js (`/api/ollama`) which forwards to the real Ollama
+// daemon — this avoids CORS and lets the page be served from any host.
+let state = {
+  ollamaBase: location.origin + '/api/ollama',
+  models: [],
+  selectedModel: '',
+  connected: false,
+  agentRunning: false,
+  activeView: 'editor',
+  activeSidePanel: 'files',
+  openFiles: { 'App.jsx': '// Your generated code will appear here\n\nfunction App() {\n  return (\n    <div className="app">\n      <h1>Hello from Antigravity</h1>\n    </div>\n  );\n}\n\nexport default App;' },
+  activeFile: 'App.jsx',
+  terminalVisible: true,
+  webEnabled: true,
+  knowledge: [
+    { id: 1, title: 'Stack', note: 'React 18, Vite, Tailwind CSS' },
+    { id: 2, title: 'API Base', note: 'http://localhost:3000/api' },
+  ],
+  tasks: [],
+  generatedCount: 0,
+};
+
+const DEFAULT_TREE = {
+  'src/': { type:'folder', children:{
+    'App.jsx':      { type:'file', lang:'jsx' },
+    'index.js':     { type:'file', lang:'js' },
+    'components/':  { type:'folder', children:{
+      'Button.jsx': { type:'file', lang:'jsx' },
+      'Modal.jsx':  { type:'file', lang:'jsx' },
+    }},
+    'utils/':       { type:'folder', children:{
+      'helpers.js': { type:'file', lang:'js' },
+    }},
+  }},
+  'package.json': { type:'file', lang:'json' },
+  'README.md':    { type:'file', lang:'md' },
+};
+
+// ─── Terminal ────────────────────────────────────────────────────────────────
+let term = null;
+let fitAddon = null;
+let termWs = null;
+let termConnected = false;
+
+function initTerminal() {
+  const container = document.getElementById('terminal-container');
+  container.innerHTML = '';
+
+  term = new Terminal({
+    theme: {
+      background: '#1a1a1a',
+      foreground: '#e8e8e8',
+      cursor: '#e8e8e8',
+      black: '#1a1a1a', red: '#ff5f5f', green: '#87d787',
+      yellow: '#ffd787', blue: '#87afff', magenta: '#d787d7',
+      cyan: '#87d7d7', white: '#e8e8e8',
+      brightBlack: '#555', brightRed: '#ff8787', brightGreen: '#afffaf',
+      brightYellow: '#ffffaf', brightBlue: '#afd7ff', brightMagenta: '#ffafff',
+      brightCyan: '#afffff', brightWhite: '#ffffff',
+      selectionBackground: '#3a3a4a',
+    },
+    fontFamily: "'Geist Mono', 'JetBrains Mono', Menlo, monospace",
+    fontSize: 12,
+    lineHeight: 1.4,
+    cursorBlink: true,
+    cursorStyle: 'block',
+    scrollback: 2000,
+    convertEol: true,
+    allowProposedApi: true,
+  });
+
+  fitAddon = new FitAddon.FitAddon();
+  term.loadAddon(fitAddon);
+  term.open(container);
+  fitAddon.fit();
+
+  // Resize observer
+  const ro = new ResizeObserver(() => { try { fitAddon.fit(); } catch{} });
+  ro.observe(container);
+
+  connectTerminalWs();
+}
+
+// Register xterm listeners exactly once — xterm's onData/onResize APPEND
+// handlers on every call, so re-registering would send each keystroke twice.
+let termHandlersBound = false;
+let fallbackActive = false;
+
+function connectTerminalWs() {
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const wsUrl = `${proto}//${location.host}/?type=terminal`;
+  term.writeln('\x1b[90mConnecting to terminal server…\x1b[0m');
+
+  bindTermHandlers();
+
+  try {
+    termWs = new WebSocket(wsUrl);
+  } catch (e) {
+    activateFallback();
+    return;
+  }
+
+  termWs.onopen = () => {
+    termConnected = true;
+    fallbackActive = false;
+    term.clear();
+    term.writeln('\x1b[32m✓ Terminal connected\x1b[0m');
+    try { termWs.send(JSON.stringify({ type: 'resize', cols: term.cols, rows: term.rows })); } catch {}
+  };
+  termWs.onmessage = (e) => {
+    try {
+      const msg = JSON.parse(e.data);
+      if (msg.type === 'output') term.write(msg.data);
+      else if (msg.type === 'exit') term.writeln('\r\n\x1b[33m[Process exited]\x1b[0m');
+    } catch { term.write(e.data); }
+  };
+  termWs.onerror = () => { termConnected = false; };
+  termWs.onclose = () => {
+    termConnected = false;
+    if (!fallbackActive) activateFallback();
+  };
+}
+
+function bindTermHandlers() {
+  if (termHandlersBound) return;
+  termHandlersBound = true;
+
+  term.onData((data) => {
+    if (termConnected && termWs && termWs.readyState === WebSocket.OPEN) {
+      termWs.send(JSON.stringify({ type: 'input', data }));
+    } else if (fallbackActive) {
+      handleFallbackInput(data);
+    }
+  });
+
+  term.onResize(({ cols, rows }) => {
+    if (termConnected && termWs && termWs.readyState === WebSocket.OPEN) {
+      termWs.send(JSON.stringify({ type: 'resize', cols, rows }));
+    }
+  });
+}
+
+function activateFallback() {
+  if (fallbackActive) return;
+  fallbackActive = true;
+  fallbackTerminal();
+}
+
+// Fallback terminal (browser-based)
+let fbBuffer = '';
+let fbHistory = [];
+let fbHistIdx = -1;
+const fbCwd = '~/project';
+
+function fallbackTerminal() {
+  term.clear();
+  term.writeln('\x1b[33m╔══════════════════════════════════════════╗\x1b[0m');
+  term.writeln('\x1b[33m║   Antigravity Browser Terminal           ║\x1b[0m');
+  term.writeln('\x1b[33m╚══════════════════════════════════════════╝\x1b[0m');
+  term.writeln('');
+  term.writeln('\x1b[90mFor a real terminal, run the server:\x1b[0m');
+  term.writeln('  \x1b[36mnode server.js\x1b[0m  then refresh this page.');
+  term.writeln('');
+  term.writeln('\x1b[32mBuilt-in commands:\x1b[0m ls, cat, pwd, echo, date,');
+  term.writeln('  clear, help, ollama, node -e "..."');
+  term.writeln('');
+  writePrompt();
+  // Input is delivered by the single onData handler bound in connectTerminalWs().
+}
+
+function writePrompt() {
+  term.write('\r\n\x1b[32mantil\x1b[0m:\x1b[34m' + fbCwd + '\x1b[0m$ ');
+}
+
+const fbFiles = {
+  'App.jsx': () => state.openFiles['App.jsx'] || '// App.jsx',
+  'package.json': () => '{\n  "name": "my-app",\n  "version": "1.0.0"\n}',
+  'README.md': () => '# My Project\n\nBuilt with Antigravity.',
+};
+
+function handleFallbackInput(data) {
+  if (data === '\r') {
+    term.writeln('');
+    const cmd = fbBuffer.trim();
+    if (cmd) { fbHistory.unshift(cmd); fbHistIdx = -1; }
+    executeFallback(cmd);
+    fbBuffer = '';
+  } else if (data === '\x7f') {
+    if (fbBuffer.length > 0) {
+      fbBuffer = fbBuffer.slice(0, -1);
+      term.write('\b \b');
+    }
+  } else if (data === '\x1b[A') { // up arrow
+    if (fbHistIdx < fbHistory.length - 1) {
+      fbHistIdx++;
+      // clear current
+      term.write('\b'.repeat(fbBuffer.length) + ' '.repeat(fbBuffer.length) + '\b'.repeat(fbBuffer.length));
+      fbBuffer = fbHistory[fbHistIdx];
+      term.write(fbBuffer);
+    }
+  } else if (data === '\x1b[B') { // down arrow
+    if (fbHistIdx > 0) {
+      fbHistIdx--;
+      term.write('\b'.repeat(fbBuffer.length) + ' '.repeat(fbBuffer.length) + '\b'.repeat(fbBuffer.length));
+      fbBuffer = fbHistory[fbHistIdx];
+      term.write(fbBuffer);
+    } else if (fbHistIdx === 0) {
+      fbHistIdx = -1;
+      term.write('\b'.repeat(fbBuffer.length) + ' '.repeat(fbBuffer.length) + '\b'.repeat(fbBuffer.length));
+      fbBuffer = '';
+    }
+  } else if (data === '\x03') { // Ctrl+C
+    term.writeln('^C');
+    fbBuffer = '';
+    writePrompt();
+  } else if (data === '\x0c') { // Ctrl+L
+    term.clear();
+    writePrompt();
+    fbBuffer = '';
+  } else if (data.charCodeAt(0) >= 32 || data === '\t') {
+    fbBuffer += data;
+    term.write(data);
+  }
+}
+
+async function executeFallback(cmd) {
+  if (!cmd) { writePrompt(); return; }
+  const parts = cmd.split(/\s+/);
+  const bin = parts[0];
+  const args = parts.slice(1);
+
+  switch(bin) {
+    case 'help':
+      term.writeln('\x1b[33mAvailable commands:\x1b[0m');
+      term.writeln('  \x1b[36mls\x1b[0m          List files');
+      term.writeln('  \x1b[36mcat <file>\x1b[0m  Print file contents');
+      term.writeln('  \x1b[36mpwd\x1b[0m         Print working directory');
+      term.writeln('  \x1b[36mecho\x1b[0m        Print arguments');
+      term.writeln('  \x1b[36mdate\x1b[0m        Print current date/time');
+      term.writeln('  \x1b[36mclear\x1b[0m       Clear terminal');
+      term.writeln('  \x1b[36mollama list\x1b[0m  List Ollama models');
+      term.writeln('  \x1b[36mollama run <model>\x1b[0m  Start model');
+      term.writeln('  \x1b[36mnode -e "..."\x1b[0m  Run JS expression');
+      break;
+    case 'clear':
+    case 'cls':
+      term.clear();
+      break;
+    case 'pwd':
+      term.writeln(fbCwd.replace('~', '/Users/user'));
+      break;
+    case 'echo':
+      term.writeln(args.join(' '));
+      break;
+    case 'date':
+      term.writeln(new Date().toString());
+      break;
+    case 'ls':
+    case 'ls -la':
+    case 'ls -l': {
+      const allFiles = [
+        ...Object.keys(DEFAULT_TREE),
+        ...Object.keys(state.openFiles).filter(f => !DEFAULT_TREE[f]),
+      ];
+      allFiles.forEach(f => {
+        const isDir = f.endsWith('/');
+        term.writeln((isDir ? '\x1b[34m' : '') + f + (isDir ? '\x1b[0m' : ''));
+      });
+      break;
+    }
+    case 'cat':
+      if (!args[0]) { term.writeln('\x1b[31mUsage: cat <filename>\x1b[0m'); break; }
+      if (fbFiles[args[0]]) { term.writeln(fbFiles[args[0]]()); }
+      else if (state.openFiles[args[0]]) { term.writeln(state.openFiles[args[0]]); }
+      else { term.writeln(`\x1b[31mcat: ${args[0]}: No such file or directory\x1b[0m`); }
+      break;
+    case 'ollama':
+      if (args[0] === 'list' || args[0] === 'ls') {
+        term.writeln('\x1b[33mFetching models…\x1b[0m');
+        const ms = await fetchOllamaModels();
+        if (ms.length === 0) {
+          term.writeln('\x1b[31mOllama not reachable or no models installed.\x1b[0m');
+          term.writeln('Run: \x1b[36mollama pull codellama\x1b[0m');
+        } else {
+          term.writeln('\x1b[32mNAME\x1b[0m');
+          ms.forEach(m => term.writeln('  ' + m));
+        }
+      } else if (args[0] === 'run') {
+        if (!args[1]) { term.writeln('\x1b[31mUsage: ollama run <model>\x1b[0m'); break; }
+        term.writeln(`\x1b[33mPulling ${args[1]}…\x1b[0m`);
+        term.writeln('\x1b[90m(Use the Settings panel to select models)\x1b[0m');
+      } else {
+        term.writeln('\x1b[31mUsage: ollama [list|run]\x1b[0m');
+      }
+      break;
+    case 'node':
+      if (args[0] === '-e' && args[1]) {
+        try {
+          const expr = args.slice(1).join(' ').replace(/^"|"$/g,'').replace(/^'|'$/g,'');
+          // Safe eval of simple expressions
+          const result = Function('"use strict"; return (' + expr + ')')();
+          term.writeln(String(result));
+        } catch(e) { term.writeln('\x1b[31m' + e.message + '\x1b[0m'); }
+      } else { term.writeln('\x1b[33mNode.js (browser mode)\x1b[0m\nUse: node -e "<expression>"'); }
+      break;
+    default:
+      term.writeln(`\x1b[31m${bin}: command not found\x1b[0m`);
+      term.writeln(`Type \x1b[36mhelp\x1b[0m for available commands.`);
+  }
+  writePrompt();
+}
+
+function clearTerminal() {
+  if (term) term.clear();
+}
+
+function newTerminal() {
+  // Simple: just re-init
+  initTerminal();
+}
+
+function toggleTerminal() {
+  const panel = document.getElementById('bottom-panel');
+  const chevron = document.getElementById('term-chevron');
+  state.terminalVisible = !state.terminalVisible;
+  if (state.terminalVisible) {
+    panel.classList.remove('hidden');
+    chevron.innerHTML = '<path d="M18 15l-6-6-6 6"/>';
+    setTimeout(() => { try { fitAddon.fit(); } catch{} }, 50);
+  } else {
+    panel.classList.add('hidden');
+    chevron.innerHTML = '<path d="M6 9l6 6 6-6"/>';
+  }
+}
+
+// ─── Ollama ───────────────────────────────────────────────────────────────────
+async function fetchOllamaModels(base) {
+  base = base || state.ollamaBase;
+  try {
+    const r = await fetch(base + '/api/tags', { signal: AbortSignal.timeout(4000) });
+    if (!r.ok) return [];
+    const d = await r.json();
+    return (d.models || []).map(m => m.name);
+  } catch { return []; }
+}
+
+async function refreshOllama() {
+  document.getElementById('model-label').textContent = 'Checking…';
+  const ms = await fetchOllamaModels();
+  state.models = ms;
+  if (ms.length > 0) {
+    state.connected = true;
+    if (!state.selectedModel || !ms.includes(state.selectedModel)) state.selectedModel = ms[0];
+    document.getElementById('conn-dot').className = 'model-dot online';
+    document.getElementById('model-label').textContent = state.selectedModel;
+    document.getElementById('agent-sub').textContent = 'Powered by ' + state.selectedModel;
+    document.getElementById('offline-warning').classList.remove('show');
+  } else {
+    state.connected = false;
+    document.getElementById('conn-dot').className = 'model-dot offline';
+    document.getElementById('model-label').textContent = 'Ollama offline';
+    document.getElementById('agent-sub').textContent = 'Ollama not connected';
+    document.getElementById('offline-warning').classList.add('show');
+  }
+  updateSendBtn();
+}
+
+// Settings
+function openSettings() {
+  document.getElementById('set-base').value = state.ollamaBase;
+  const sel = document.getElementById('set-model');
+  sel.innerHTML = '';
+  if (state.models.length === 0) {
+    sel.innerHTML = '<option value="">No models found</option>';
+  } else {
+    state.models.forEach(m => {
+      const o = document.createElement('option');
+      o.value = m; o.textContent = m;
+      if (m === state.selectedModel) o.selected = true;
+      sel.appendChild(o);
+    });
+  }
+  const cs = document.getElementById('set-conn-status');
+  if (state.connected) {
+    cs.className = 'conn-status ok';
+    cs.textContent = '✓ Connected · ' + state.models.length + ' model(s)';
+  } else {
+    cs.className = 'conn-status err';
+    cs.textContent = '✗ Not connected — run: ollama serve';
+  }
+  document.getElementById('settings-overlay').classList.add('open');
+}
+function closeSettings() {
+  document.getElementById('settings-overlay').classList.remove('open');
+}
+function closeSettingsOnOverlay(e) {
+  if (e.target === document.getElementById('settings-overlay')) closeSettings();
+}
+async function applySettings() {
+  state.ollamaBase = document.getElementById('set-base').value.trim();
+  const ms = await fetchOllamaModels(state.ollamaBase);
+  const sel = document.getElementById('set-model');
+  if (ms.length > 0) {
+    sel.innerHTML = '';
+    ms.forEach(m => {
+      const o = document.createElement('option');
+      o.value = m; o.textContent = m;
+      sel.appendChild(o);
+    });
+    state.models = ms;
+    const chosen = sel.value || ms[0];
+    state.selectedModel = chosen;
+    document.getElementById('set-conn-status').className = 'conn-status ok';
+    document.getElementById('set-conn-status').textContent = '✓ Connected · ' + ms.length + ' model(s)';
+  } else {
+    document.getElementById('set-conn-status').className = 'conn-status err';
+    document.getElementById('set-conn-status').textContent = '✗ Could not connect to ' + state.ollamaBase;
+  }
+  await refreshOllama();
+  closeSettings();
+}
+
+// ─── View switching ────────────────────────────────────────────────────────────
+function switchView(view) {
+  state.activeView = view;
+  document.getElementById('editor-panel').style.display = view === 'editor' ? 'flex' : 'none';
+  document.getElementById('agent-panel').style.display = view === 'agent' ? 'flex' : 'none';
+  document.getElementById('tab-editor').className = 'view-tab' + (view==='editor'?' active':'');
+  document.getElementById('tab-agent').className = 'view-tab' + (view==='agent'?' active':'');
+}
+
+function switchSidePanel(panel) {
+  state.activeSidePanel = panel;
+  document.getElementById('sidebar-files').style.display = panel==='files' ? 'block' : 'none';
+  document.getElementById('sidebar-memory').style.display = panel==='memory' ? 'block' : 'none';
+  document.getElementById('stab-files').className = 'sidebar-tab' + (panel==='files'?' active':'');
+  document.getElementById('stab-memory').className = 'sidebar-tab' + (panel==='memory'?' active':'');
+  if (panel === 'memory') renderKnowledge();
+}
+
+// ─── File tree ────────────────────────────────────────────────────────────────
+const treeOpen = {};
+function renderFileTree() {
+  document.getElementById('file-tree').innerHTML = renderTreeNodes(DEFAULT_TREE, 0);
+  renderGeneratedFiles();
+}
+function renderTreeNodes(nodes, depth) {
+  let html = '';
+  for (const [name, node] of Object.entries(nodes)) {
+    const indent = 10 + depth * 12;
+    if (node.type === 'folder') {
+      const open = treeOpen[name];
+      html += `<div class="tree-item" style="padding-left:${indent}px" onclick="toggleFolder('${name}',event)">
+        <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="${open ? 'M6 9l6 6 6-6' : 'M9 18l6-6-6-6'}"/>
+        </svg>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="1.8"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/></svg>
+        <span>${name}</span>
+      </div>`;
+      if (open && node.children) {
+        html += renderTreeNodes(node.children, depth + 1);
+      }
+    } else {
+      const active = state.activeFile === name;
+      html += `<div class="tree-item${active?' selected':''}" style="padding-left:${indent+12}px" onclick="openFile('${name}')">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="1.8"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/></svg>
+        <span>${name}</span>
+      </div>`;
+    }
+  }
+  return html;
+}
+function toggleFolder(name, e) {
+  e.stopPropagation();
+  treeOpen[name] = !treeOpen[name];
+  renderFileTree();
+}
+function renderGeneratedFiles() {
+  const el = document.getElementById('generated-files');
+  const gen = Object.keys(state.openFiles).filter(f => !DEFAULT_TREE[f] && f !== 'App.jsx');
+  if (gen.length === 0) { el.innerHTML = '<div style="padding:4px 22px;font-size:11px;color:var(--text4)">None yet</div>'; return; }
+  el.innerHTML = gen.map(f => {
+    const active = state.activeFile === f;
+    return `<div class="tree-item${active?' selected':''}" style="padding-left:22px" onclick="openFile('${f}')">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="1.8"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+      <span>${f}</span>
+    </div>`;
+  }).join('');
+}
+
+function openFile(name) {
+  if (!state.openFiles[name]) state.openFiles[name] = `// ${name}\n`;
+  state.activeFile = name;
+  renderFileTabs();
+  renderEditor();
+  renderFileTree();
+  switchView('editor');
+}
+
+// ─── File tabs ────────────────────────────────────────────────────────────────
+function renderFileTabs() {
+  const tabs = document.getElementById('file-tabs');
+  tabs.innerHTML = Object.keys(state.openFiles).map(f => `
+    <div class="file-tab${state.activeFile===f?' active':''}" onclick="openFile('${f}')">
+      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="${state.activeFile===f?'#2563eb':'#94a3b8'}" stroke-width="1.8"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/></svg>
+      ${f}
+      <button class="close-tab" onclick="closeFile('${f}',event)">×</button>
+    </div>`).join('');
+}
+function closeFile(name, e) {
+  e.stopPropagation();
+  delete state.openFiles[name];
+  const keys = Object.keys(state.openFiles);
+  state.activeFile = keys[0] || '';
+  renderFileTabs();
+  renderEditor();
+}
+
+// ─── Editor ───────────────────────────────────────────────────────────────────
+function renderEditor() {
+  const empty = document.getElementById('empty-editor');
+  const lineNums = document.getElementById('line-numbers');
+  const editor = document.getElementById('code-editor');
+  if (!state.activeFile || state.openFiles[state.activeFile] === undefined) {
+    empty.style.display = 'flex';
+    lineNums.style.display = 'none';
+    editor.style.display = 'none';
+    return;
+  }
+  empty.style.display = 'none';
+  lineNums.style.display = 'block';
+  editor.style.display = 'block';
+  editor.value = state.openFiles[state.activeFile] || '';
+  updateLineNumbers();
+}
+
+function updateLineNumbers() {
+  const editor = document.getElementById('code-editor');
+  const lineNums = document.getElementById('line-numbers');
+  const lines = (editor.value || '').split('\n').length;
+  lineNums.innerHTML = Array.from({length: lines}, (_, i) => i+1).join('<br>');
+}
+function onEditorInput() {
+  if (state.activeFile) state.openFiles[state.activeFile] = document.getElementById('code-editor').value;
+  updateLineNumbers();
+}
+function syncScroll() {
+  const editor = document.getElementById('code-editor');
+  document.getElementById('line-numbers').scrollTop = editor.scrollTop;
+}
+
+// ─── Knowledge ────────────────────────────────────────────────────────────────
+function renderKnowledge() {
+  const list = document.getElementById('knowledge-list');
+  list.innerHTML = state.knowledge.map(k => `
+    <div class="knowledge-item">
+      <div class="knowledge-title">${k.title}</div>
+      <div class="knowledge-note">${k.note}</div>
+      <button class="knowledge-del" onclick="removeKnowledge(${k.id})">✕ Remove</button>
+    </div>`).join('');
+}
+function addKnowledge() {
+  const val = document.getElementById('new-knowledge').value.trim();
+  if (!val) return;
+  const [title, ...rest] = val.split(':');
+  state.knowledge.push({ id: Date.now(), title: title.trim(), note: rest.join(':').trim() });
+  document.getElementById('new-knowledge').value = '';
+  renderKnowledge();
+}
+function removeKnowledge(id) {
+  state.knowledge = state.knowledge.filter(k => k.id !== id);
+  renderKnowledge();
+}
+
+// ─── Tasks ────────────────────────────────────────────────────────────────────
+function setTasks(tasks) {
+  state.tasks = tasks;
+  const panel = document.getElementById('tasks-panel');
+  const list = document.getElementById('tasks-list');
+  if (tasks.length === 0) { panel.classList.remove('visible'); return; }
+  panel.classList.add('visible');
+  list.innerHTML = tasks.map(t => `
+    <div class="task-item">
+      <div class="task-dot ${t.status==='done'?'done':t.status==='run'?'run':t.status==='error'?'error':''}">
+        ${t.status==='done'?'<svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg>':''}
+      </div>
+      <span style="color:${t.status==='done'?'var(--green)':t.status==='run'?'var(--accent)':t.status==='error'?'var(--red)':'var(--text4)'}">${t.label}</span>
+    </div>`).join('');
+}
+
+// ─── Chat ─────────────────────────────────────────────────────────────────────
+let messages = [
+  {
+    id: 1, role: 'agent', time: 'just now',
+    text: "Hey! I'm your Antigravity agent. Tell me what to build and I'll generate code using your local Ollama model.\n\nTry: 'Build a React counter component' or 'Write a Python Flask API'.",
+    artifacts: [],
+  }
+];
+
+function renderMessages() {
+  const container = document.getElementById('chat-messages');
+  container.innerHTML = messages.map(renderMessage).join('');
+  container.scrollTop = container.scrollHeight;
+}
+
+function renderMessage(msg) {
+  const isAgent = msg.role === 'agent';
+  const avatarSvg = isAgent
+    ? `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>`
+    : `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 11a4 4 0 100-8 4 4 0 000 8z"/></svg>`;
+
+  let html = `
+    <div class="message" id="msg-${msg.id}">
+      <div class="msg-header">
+        <div class="msg-avatar ${msg.role}">${avatarSvg}</div>
+        <span class="msg-meta">${isAgent ? 'Agent' : 'You'} · ${msg.time}</span>
+        ${msg.streaming ? '<div class="spinner"></div>' : ''}
+      </div>
+      <div class="msg-body${msg.streaming?' streaming':''}">${escapeHtml(msg.text)}</div>
+  `;
+
+  if (msg.artifacts) {
+    msg.artifacts.forEach(a => {
+      html += `
+        <div class="artifact-card">
+          <div class="artifact-header">
+            <div class="artifact-title-row">
+              <span class="artifact-badge">${a.lang.toUpperCase()}</span>
+              <span class="artifact-title">${escapeHtml(a.title)}</span>
+            </div>
+            <div class="artifact-actions">
+              <button class="btn" style="font-size:10px;padding:3px 7px" onclick="copyArtifact('${a.id}',this)">Copy</button>
+              <button class="btn" style="font-size:10px;padding:3px 7px" onclick="openInEditor('${a.id}','${a.lang}')">Open</button>
+              <button class="btn" style="font-size:10px;padding:3px 7px;color:var(--text3)" onclick="toggleFeedback('${a.id}')">Feedback</button>
+            </div>
+          </div>
+          <pre class="artifact-pre" id="art-${a.id}">${escapeHtml(a.content)}</pre>
+          <div class="artifact-feedback" id="fb-${a.id}">
+            <input placeholder="Leave feedback for agent…" id="fbi-${a.id}" onkeydown="submitFeedback(event,'${a.id}')" />
+            <button class="btn" onclick="submitFeedbackBtn('${a.id}')">Send</button>
+          </div>
+        </div>`;
+    });
+  }
+  html += '</div>';
+  return html;
+}
+
+function escapeHtml(s) {
+  if (!s) return '';
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function updateStreamingMessage(id, text) {
+  const el = document.getElementById('msg-' + id);
+  if (!el) return;
+  el.querySelector('.msg-body').textContent = text;
+  document.getElementById('chat-messages').scrollTop = 9999;
+}
+
+function finalizeMessage(id, text, artifacts) {
+  const m = messages.find(m => m.id === id);
+  if (m) { m.text = text; m.streaming = false; m.artifacts = artifacts; }
+  renderMessages();
+}
+
+function copyArtifact(id, btn) {
+  const el = document.getElementById('art-' + id);
+  if (!el) return;
+  navigator.clipboard.writeText(el.textContent || '');
+  btn.textContent = '✓ Copied';
+  setTimeout(() => btn.textContent = 'Copy', 1500);
+}
+
+function openInEditor(id, lang) {
+  const el = document.getElementById('art-' + id);
+  if (!el) return;
+  const ext = lang === 'python' ? 'py' : lang === 'typescript' || lang === 'ts' ? 'ts' : lang === 'tsx' ? 'tsx' : lang === 'jsx' ? 'jsx' : lang === 'html' ? 'html' : lang === 'css' ? 'css' : 'js';
+  state.generatedCount++;
+  const fname = `generated_${state.generatedCount}.${ext}`;
+  state.openFiles[fname] = el.textContent || '';
+  state.activeFile = fname;
+  renderFileTabs();
+  renderEditor();
+  renderGeneratedFiles();
+  switchView('editor');
+  // log to terminal
+  if (term) { term.writeln('\r\n\x1b[32m✓\x1b[0m Opened ' + fname + ' in editor'); writePrompt(); }
+}
+
+function toggleFeedback(id) {
+  const el = document.getElementById('fb-' + id);
+  if (el) el.classList.toggle('open');
+}
+function submitFeedback(e, id) {
+  if (e.key === 'Enter') submitFeedbackBtn(id);
+}
+function submitFeedbackBtn(id) {
+  const inp = document.getElementById('fbi-' + id);
+  if (!inp || !inp.value.trim()) return;
+  const fb = inp.value.trim();
+  inp.value = '';
+  document.getElementById('fb-' + id).classList.remove('open');
+  // Re-send as new user message
+  document.getElementById('chat-input').value = 'Feedback on last artifact: ' + fb;
+  sendMessage();
+}
+
+function setSuggestion(el) {
+  document.getElementById('chat-input').value = el.textContent;
+  document.getElementById('chat-input').focus();
+}
+
+function chatKeydown(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+function updateSendBtn() {
+  const btn = document.getElementById('send-btn');
+  const input = document.getElementById('chat-input').value.trim();
+  btn.disabled = state.agentRunning || !input || !state.connected;
+}
+
+function extractCodeBlocks(text) {
+  const blocks = [];
+  const re = /```(\w*)\n?([\s\S]*?)```/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    blocks.push({ lang: m[1] || 'javascript', code: m[2].trim() });
+  }
+  return blocks;
+}
+
+async function* streamOllama(base, model, prompt, system, { stop = [] } = {}) {
+  const body = { model, prompt, system, stream: true };
+  if (stop.length) body.options = { stop };
+  const resp = await fetch(base + '/api/generate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!resp.ok) throw new Error('Ollama error ' + resp.status);
+  const reader = resp.body.getReader();
+  const dec = new TextDecoder();
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    for (const line of dec.decode(value).split('\n')) {
+      if (!line.trim()) continue;
+      try {
+        const j = JSON.parse(line);
+        if (j.response) yield j.response;
+        if (j.done) return;
+      } catch {}
+    }
+  }
+}
+
+// ─── Web access ───────────────────────────────────────────────────────────────
+// The Ollama daemon itself has no network egress to the outside web from the
+// model's perspective — it just runs inference locally. We give the *agent*
+// internet access by letting it emit tool calls that the browser executes
+// against the server's /api/fetch and /api/search endpoints.
+async function webFetch(url) {
+  const r = await fetch('/api/fetch?url=' + encodeURIComponent(url));
+  if (!r.ok) throw new Error('fetch failed: ' + r.status);
+  return r.json();
+}
+async function webSearch(q) {
+  const r = await fetch('/api/search?q=' + encodeURIComponent(q));
+  if (!r.ok) throw new Error('search failed: ' + r.status);
+  return r.json();
+}
+const URL_RE = /\bhttps?:\/\/[^\s)<>"']+/gi;
+
+// Detect if the user prompt likely needs fresh web info.
+// Small local models rarely emit tool tags, so we pre-search on their behalf.
+function needsWebContext(prompt) {
+  const p = prompt.toLowerCase();
+  if (URL_RE.test(prompt)) return null; // URLs are already pre-fetched separately
+  if (/\b(search (for|the web|online)|look up|google|find (out|me)|who is|what is (the )?(latest|current))\b/i.test(p)) return prompt;
+  if (/\b(latest|today|current|recent(ly)?|news|this (week|month|year)|2025|2026|breaking|price of|weather|stock|release notes|changelog)\b/i.test(p)) return prompt;
+  return null;
+}
+
+// Parse tool calls. Handles both closed tags (<search>q</search>) and
+// tags truncated by the Ollama stop sequence (<search>q  <-- stream stops here).
+function parseToolCalls(text) {
+  const calls = [];
+  const seen = new Set();
+  const closed = /<(search|fetch)>\s*([^<\n]+?)\s*<\/\1>/gi;
+  let m;
+  while ((m = closed.exec(text)) !== null) {
+    const key = m[1].toLowerCase() + ':' + m[2].trim();
+    if (!seen.has(key)) { seen.add(key); calls.push({ type: m[1].toLowerCase(), arg: m[2].trim() }); }
+  }
+  // Trailing unclosed tag (stop sequence hit)
+  const trailing = /<(search|fetch)>\s*([^<\n]+?)\s*$/i.exec(text);
+  if (trailing) {
+    const key = trailing[1].toLowerCase() + ':' + trailing[2].trim();
+    if (!seen.has(key)) calls.push({ type: trailing[1].toLowerCase(), arg: trailing[2].trim() });
+  }
+  return calls;
+}
+
+function toggleWeb() {
+  state.webEnabled = !state.webEnabled;
+  const label = document.getElementById('web-toggle-label');
+  const btn = document.getElementById('web-toggle');
+  label.textContent = 'Web: ' + (state.webEnabled ? 'ON' : 'OFF');
+  btn.style.color = state.webEnabled ? 'var(--green)' : 'var(--text3)';
+}
+
+async function runToolCall(call) {
+  if (call.type === 'fetch') {
+    const r = await webFetch(call.arg);
+    const body = (r.content || '').slice(0, 8000);
+    return `[fetch ${call.arg}] status=${r.status}\n${body}`;
+  }
+  if (call.type === 'search') {
+    const r = await webSearch(call.arg);
+    const lines = (r.results || []).map((x, i) => `${i + 1}. ${x.title}\n   ${x.url}\n   ${x.snippet}`).join('\n');
+    return `[search "${call.arg}"]\n${lines || '(no results)'}`;
+  }
+  return '';
+}
+
+async function sendMessage() {
+  const inputEl = document.getElementById('chat-input');
+  const prompt = inputEl.value.trim();
+  if (!prompt || state.agentRunning) return;
+  if (!state.connected) {
+    document.getElementById('offline-warning').classList.add('show');
+    return;
+  }
+
+  inputEl.value = '';
+  state.agentRunning = true;
+  updateSendBtn();
+  document.getElementById('agent-running').style.display = 'flex';
+
+  const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const userMsg = { id: Date.now(), role: 'user', time: now, text: prompt, artifacts: [] };
+  messages.push(userMsg);
+
+  setTasks([
+    { id: 1, label: 'Analyzing request', status: 'done' },
+    { id: 2, label: 'Generating code', status: 'run' },
+    { id: 3, label: 'Applying to workspace', status: 'pending' },
+  ]);
+
+  const agentId = Date.now() + 1;
+  const agentMsg = { id: agentId, role: 'agent', time: now, text: '', streaming: true, artifacts: [] };
+  messages.push(agentMsg);
+  renderMessages();
+
+  // Helpers for visible web activity in the streaming message
+  let _modelText = '';
+  const fullTextSoFar = () => _modelText;
+  const webNoticeBlock = (notices) => {
+    if (!notices.length) return '';
+    return notices.map(n => '[web] ' + n).join('\n') + '\n\n';
+  };
+
+  // Log to terminal
+  if (term) { term.writeln('\r\n\x1b[36m[agent]\x1b[0m Processing: ' + prompt.slice(0, 60) + (prompt.length > 60 ? '…' : '')); }
+
+  const systemPrompt = `You are Antigravity, an expert agentic coding assistant.
+Project context: ${state.knowledge.map(k => k.title + ': ' + k.note).join('. ')}.
+Always wrap code in triple backticks with a language tag (e.g. \`\`\`jsx ... \`\`\`).
+Produce complete, working, production-ready code. Be concise outside of code blocks.
+
+You have INTERNET ACCESS via two tools. Emit the tag on its own line and STOP --
+the system runs the call and returns results, then you continue from there.
+Never fabricate tool results yourself.
+
+  <search>your query</search>            -- web search (DuckDuckGo)
+  <fetch>https://example.com/page</fetch> -- fetch + extract text from a URL
+
+When to use a tool:
+  - The user asks about something AFTER your training cutoff (news, releases, prices).
+  - The user asks about library/API docs, versions, changelogs, or error messages you are unsure about.
+  - The user pastes a URL or asks "what's on <site>".
+Do NOT use tools for purely offline coding tasks. If the user's request is self-contained
+(e.g. "write a React counter"), just answer. Do not invent fake search results.`;
+
+  // If the user pasted URLs, pre-fetch them so the model always has that
+  // context even if it forgets to call <fetch>.
+  // Also auto-search for time-sensitive prompts since small local code-models
+  // almost never emit <search> tags on their own.
+  let preface = '';
+  const webNotices = [];
+  if (state.webEnabled) {
+    const urls = Array.from(new Set((prompt.match(URL_RE) || []).slice(0, 3)));
+    for (const u of urls) {
+      webNotices.push(`Fetching ${u}`);
+      updateStreamingMessage(agentId, webNoticeBlock(webNotices) + fullTextSoFar());
+      try {
+        const r = await webFetch(u);
+        preface += `\n[pre-fetched ${u}]\n${(r.content || '').slice(0, 6000)}\n`;
+      } catch (e) {
+        preface += `\n[pre-fetch ${u} failed: ${e.message}]\n`;
+      }
+    }
+    // Auto-search trigger
+    if (urls.length === 0) {
+      const q = needsWebContext(prompt);
+      if (q) {
+        webNotices.push(`Searching: ${q.slice(0, 70)}${q.length > 70 ? '...' : ''}`);
+        updateStreamingMessage(agentId, webNoticeBlock(webNotices) + fullTextSoFar());
+        if (term) term.writeln(`\r\n\x1b[36m[web]\x1b[0m search: ${q.slice(0, 80)}`);
+        try {
+          const r = await webSearch(q);
+          const top = (r.results || []).slice(0, 5);
+          if (top.length) {
+            preface += `\n[auto-search "${q}"]\n`;
+            preface += top.map((x, i) => `${i+1}. ${x.title}\n   ${x.url}\n   ${x.snippet}`).join('\n');
+            preface += '\n';
+            // Fetch the top result for richer context
+            try {
+              const f = await webFetch(top[0].url);
+              preface += `\n[content of ${top[0].url}]\n${(f.content || '').slice(0, 5000)}\n`;
+              webNotices.push(`Read: ${top[0].url.slice(0, 70)}`);
+              updateStreamingMessage(agentId, webNoticeBlock(webNotices) + fullTextSoFar());
+            } catch {}
+          } else {
+            preface += `\n[auto-search "${q}" returned no results]\n`;
+          }
+        } catch (e) {
+          preface += `\n[auto-search failed: ${e.message}]\n`;
+        }
+      }
+    }
+  }
+
+  // Tool-call loop: stream, detect tools, run them, append the observation,
+  // continue from the same conversation. Bounded to avoid infinite loops.
+  let runningPrompt = preface ? `Context from web lookups:${preface}\n\nUser request: ${prompt}` : prompt;
+  const MAX_TOOL_TURNS = 3;
+  const stopSeqs = state.webEnabled ? ['</search>', '</fetch>'] : [];
+  try {
+    for (let turn = 0; turn <= MAX_TOOL_TURNS; turn++) {
+      let turnText = '';
+      for await (const chunk of streamOllama(state.ollamaBase, state.selectedModel, runningPrompt, systemPrompt, { stop: stopSeqs })) {
+        turnText += chunk;
+        _modelText += chunk;
+        updateStreamingMessage(agentId, webNoticeBlock(webNotices) + _modelText);
+      }
+
+      if (!state.webEnabled || turn === MAX_TOOL_TURNS) break;
+      const calls = parseToolCalls(turnText);
+      if (calls.length === 0) break;
+
+      // Strip the truncated tool-call text from the visible model output
+      _modelText = _modelText.replace(/<(search|fetch)>\s*[^<\n]+?\s*$/i, '').replace(/<(search|fetch)>\s*[^<\n]+?\s*<\/\1>/gi, '').trimEnd();
+      let observation = '';
+      for (const c of calls.slice(0, 2)) {
+        webNotices.push(`${c.type === 'search' ? 'Searching' : 'Fetching'}: ${c.arg.slice(0, 70)}${c.arg.length > 70 ? '...' : ''}`);
+        updateStreamingMessage(agentId, webNoticeBlock(webNotices) + _modelText);
+        if (term) term.writeln(`\r\n\x1b[36m[tool]\x1b[0m ${c.type}: ${c.arg.slice(0, 80)}`);
+        try { observation += '\n' + await runToolCall(c); }
+        catch (e) { observation += `\n[${c.type} error: ${e.message}]`; }
+      }
+      runningPrompt = `Your previous partial response:\n${turnText.replace(/<(search|fetch)>[\s\S]*$/, '').trim()}\n\nTool results:\n${observation}\n\nNow continue and finish your answer to the original request. Use the tool results above. Do not emit another tool call unless absolutely necessary.`;
+    }
+
+    const fullText = webNoticeBlock(webNotices) + _modelText;
+
+    // Extract artifacts from model output only (not the web notices)
+    const blocks = extractCodeBlocks(_modelText);
+    const artifacts = blocks.map((b, i) => ({
+      id: `art-${agentId}-${i}`,
+      type: 'code',
+      lang: b.lang,
+      title: `${b.lang.toUpperCase()} · ${prompt.slice(0, 35)}${prompt.length>35?'…':''}`,
+      content: b.code,
+    }));
+
+    // Auto-open first artifact in editor
+    if (artifacts.length > 0) {
+      const a = artifacts[0];
+      const ext = a.lang === 'python' ? 'py' : a.lang === 'typescript' || a.lang === 'ts' ? 'ts' : a.lang === 'tsx' ? 'tsx' : a.lang === 'jsx' ? 'jsx' : a.lang === 'html' ? 'html' : a.lang === 'css' ? 'css' : 'js';
+      state.generatedCount++;
+      const fname = `generated_${state.generatedCount}.${ext}`;
+      state.openFiles[fname] = a.content;
+      state.activeFile = fname;
+      renderFileTabs();
+      renderEditor();
+      renderGeneratedFiles();
+      if (term) { term.writeln('\x1b[32m✓\x1b[0m Generated ' + fname); writePrompt(); }
+    }
+
+    setTasks([
+      { id: 1, label: 'Analyzing request', status: 'done' },
+      { id: 2, label: 'Generating code', status: 'done' },
+      { id: 3, label: 'Applying to workspace', status: 'done' },
+    ]);
+
+    finalizeMessage(agentId, fullText, artifacts);
+
+  } catch (err) {
+    const errText = `Error: ${err.message}\n\nMake sure Ollama is running:\n  ollama serve\n\nAnd the model "${state.selectedModel}" is available:\n  ollama pull ${state.selectedModel}`;
+    setTasks([
+      { id: 1, label: 'Analyzing request', status: 'done' },
+      { id: 2, label: 'Generating code', status: 'error' },
+      { id: 3, label: 'Applying to workspace', status: 'error' },
+    ]);
+    if (term) { term.writeln('\x1b[31m✗ Error: ' + err.message + '\x1b[0m'); writePrompt(); }
+    finalizeMessage(agentId, errText, []);
+  }
+
+  state.agentRunning = false;
+  document.getElementById('agent-running').style.display = 'none';
+  updateSendBtn();
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  renderFileTree();
+  renderFileTabs();
+  renderEditor();
+  renderMessages();
+  renderKnowledge();
+  initTerminal();
+  refreshOllama();
+
+  // Poll Ollama
+  setInterval(refreshOllama, 12000);
+
+  // Chat input updates send btn
+  document.getElementById('chat-input').addEventListener('input', updateSendBtn);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "name": "antigravity-local",
+  "version": "1.1.0",
+  "description": "Antigravity IDE clone -- local Ollama + real terminal + web-aware agent",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "install-deps": "npm install"
+  },
+  "dependencies": {
+    "ws": "^8.20.0"
+  },
+  "optionalDependencies": {
+    "node-pty": "^1.1.0"
+  },
+  "engines": {
+    "node": ">=16"
+  }
+}
